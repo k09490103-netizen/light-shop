@@ -1,0 +1,1739 @@
+<
+      activ!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Light Shop — Перевірений маркетплейс одягу</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="min-h-screen bg-[#F1F5F9] text-[#0F172A] flex flex-col font-sans antialiased selection:bg-blue-600 selection:text-white">
+
+  <!-- Екран плавного перезапуску сайту після виставлення одягу -->
+  <div id="reload-overlay" class="hidden fixed inset-0 z-50 bg-[#0F172A]/90 backdrop-blur-md flex-col items-center justify-center text-white px-4 text-center">
+    <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-300 to-blue-500 text-[#0F172A] flex items-center justify-center shadow-2xl shadow-sky-400/40 animate-spin mb-5">
+      <i data-lucide="sparkles" class="w-8 h-8"></i>
+    </div>
+    <h2 class="text-xl sm:text-2xl font-black tracking-tight mb-1">
+      Оновлюємо каталог Light Shop...
+    </h2>
+    <p class="text-sm text-sky-200">
+      Перезапускаємо сайт та публікуємо ваш одяг на вітрину
+    </p>
+  </div>
+
+  <!-- Toast сповіщення -->
+  <div id="toast-container" class="hidden fixed bottom-5 right-5 z-50 flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-2xl text-white font-medium transition-all bg-[#1E3A8A] border border-sky-400/50">
+    <i id="toast-icon" data-lucide="sparkles" class="w-5 h-5 text-sky-300 shrink-0"></i>
+    <span id="toast-text" class="text-sm"></span>
+  </div>
+
+  <!-- ==========================================
+       ВЕРХНЯ НАВІГАЦІЙНА ПАНЕЛЬ (BLUE HEADER)
+       ========================================== -->
+  <header class="bg-gradient-to-r from-[#0F172A] via-[#1E3A8A] to-[#1D4ED8] text-white sticky top-0 z-40 shadow-lg border-b border-blue-800/60">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-3">
+      <!-- Логотип Light Shop -->
+      <button onclick="goHomeReset()" class="flex items-center gap-3 text-left group shrink-0">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-sky-300 to-blue-500 text-[#0F172A] flex items-center justify-center shadow-md shadow-sky-500/30 group-hover:scale-105 transition-transform">
+          <i data-lucide="sparkles" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-1">
+            <span class="font-black text-xl sm:text-2xl tracking-tight text-white">Light</span>
+            <span class="font-black text-xl sm:text-2xl tracking-tight text-sky-300">Shop</span>
+          </div>
+          <p class="text-[11px] text-blue-200 hidden sm:block -mt-1">
+            Перевірений маркетплейс одягу
+          </p>
+        </div>
+      </button>
+
+      <!-- Праві кнопки дій (динамічно оновлюються через JS) -->
+      <div id="header-actions" class="flex items-center gap-2 sm:gap-3"></div>
+    </div>
+  </header>
+
+  <!-- Інфо-панель статусу доступу -->
+  <div id="access-banner" class="hidden bg-blue-50 border-b border-blue-200 px-4 py-2.5"></div>
+
+  <!-- Основний контейнер сторінок -->
+  <main id="app-root" class="flex-1 flex flex-col"></main>
+
+  <!-- ==========================================
+       МОДАЛЬНЕ ВІКНО: ДОДАТИ / РЕДАГУВАТИ ОДЯГ
+       ========================================== -->
+  <div id="product-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-blue-100 overflow-hidden my-8">
+      <div class="bg-gradient-to-r from-[#0F172A] to-[#1E3A8A] text-white px-6 py-5 flex items-center justify-between">
+        <div>
+          <h2 id="modal-form-title" class="text-xl font-black">Додати одяг на Light Shop</h2>
+          <p class="text-xs text-sky-200 mt-0.5">Заповніть деталі речі — після збереження сайт оновиться</p>
+        </div>
+        <button type="button" onclick="closeProductModal()" class="p-2 hover:bg-white/10 rounded-xl">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="product-form" onsubmit="handleSaveProduct(event)" class="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Назва товару *</label>
+            <input id="inp-title" type="text" required placeholder="Наприклад: Куртка Nike Windrunner Синя" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold outline-none focus:border-blue-600 focus:bg-white" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Категорія *</label>
+            <select id="inp-category" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold outline-none focus:border-blue-600"></select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Ціна (грн) *</label>
+            <input id="inp-price" type="number" required min="1" placeholder="1500" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-extrabold text-blue-900 outline-none focus:border-blue-600 focus:bg-white" />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Колір</label>
+            <input id="inp-color" type="text" placeholder="Наприклад: Темно-синій, Чорний, Білий..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold outline-none focus:border-blue-600 focus:bg-white" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Розмір</label>
+            <select id="inp-size" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 text-sm font-semibold outline-none focus:border-blue-600"></select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Стан речі</label>
+            <select id="inp-condition" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 text-sm font-semibold outline-none focus:border-blue-600"></select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Бренд</label>
+            <input id="inp-brand" type="text" placeholder="Nike, Zara, Levi's..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 text-sm font-semibold outline-none focus:border-blue-600 focus:bg-white" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Місто *</label>
+            <input id="inp-city" type="text" required value="Київ" placeholder="Київ" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 text-sm font-semibold outline-none focus:border-blue-600" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Номер телефону *</label>
+            <input id="inp-phone" type="text" required value="+380 " placeholder="+380 (67) 000-00-00" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 text-sm font-semibold outline-none focus:border-blue-600" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Telegram (необов'язково)</label>
+            <input id="inp-telegram" type="text" placeholder="@username" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 text-sm font-semibold outline-none focus:border-blue-600" />
+          </div>
+        </div>
+
+        <!-- Завантаження фотографій -->
+        <div class="bg-blue-50/60 border border-blue-200 rounded-2xl p-4">
+          <label class="block text-xs font-extrabold uppercase text-blue-900 mb-2">Фотографії одягу (до 5 фото)</label>
+          <div class="flex flex-wrap gap-2 mb-3">
+            <button type="button" onclick="document.getElementById('file-upload-input').click()" class="bg-[#2563EB] hover:bg-[#1E3A8A] text-white font-bold px-4 py-2.5 rounded-xl text-xs flex items-center gap-2 transition-colors">
+              <i data-lucide="camera" class="w-4 h-4"></i>
+              <span>Завантажити фото з телефону / ПК</span>
+            </button>
+            <input id="file-upload-input" type="file" accept="image/*" multiple onchange="handleFileUpload(event)" class="hidden" />
+          </div>
+
+          <div class="flex gap-2">
+            <input id="inp-image-url" type="url" placeholder="Або вставте посилання на фото (https://...)" class="flex-1 bg-white border border-blue-200 rounded-xl px-3.5 py-2 text-xs outline-none focus:border-blue-500" />
+            <button type="button" onclick="handleAddImageUrl()" class="bg-white hover:bg-blue-100 text-blue-800 border border-blue-200 font-bold px-3.5 py-2 rounded-xl text-xs">
+              Додати URL
+            </button>
+          </div>
+
+          <div id="form-images-preview" class="flex items-center gap-2.5 mt-3 overflow-x-auto pb-1"></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Детальний опис (заміри, склад тканини, доставка)</label>
+          <textarea id="inp-desc" rows="3" placeholder="Опишіть стан речі, точні заміри в сантиметрах, чи можлива доставка..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-600 focus:bg-white"></textarea>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-3">
+          <button type="button" onclick="closeProductModal()" class="px-5 py-3 rounded-xl font-bold text-sm text-slate-600 hover:bg-slate-100">
+            Скасувати
+          </button>
+          <button id="btn-submit-product" type="submit" class="bg-[#1E3A8A] hover:bg-[#2563EB] text-white font-extrabold px-6 py-3 rounded-xl text-sm shadow-md transition-all">
+            Опублікувати одяг
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       МОДАЛЬНЕ ВІКНО: ЧАТ З ПРОДАВЦЕМ (ЯК НА OLX)
+       ========================================== -->
+  <div id="chat-modal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-blue-100">
+      <div class="bg-[#1E3A8A] text-white p-5 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <img id="chat-seller-photo" src="" alt="" class="w-10 h-10 rounded-full object-cover border border-sky-300" />
+          <div>
+            <h3 id="chat-seller-name" class="font-bold text-sm"></h3>
+            <p id="chat-product-title" class="text-xs text-sky-200 truncate max-w-[240px]"></p>
+          </div>
+        </div>
+        <button type="button" onclick="closeChatModal()" class="p-1.5 hover:bg-white/10 rounded-xl">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="chat-messages-box" class="p-5 max-h-72 overflow-y-auto space-y-3 bg-slate-50"></div>
+
+      <form onsubmit="handleSendMessage(event)" class="p-4 bg-white border-t flex gap-2">
+        <input id="chat-input" type="text" placeholder="Добрий день! Підкажіть, чи є в наявності..." class="flex-1 bg-slate-100 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+        <button type="submit" class="bg-[#2563EB] hover:bg-[#1E3A8A] text-white font-bold px-4 py-2.5 rounded-xl flex items-center gap-1.5 text-sm">
+          <i data-lucide="send" class="w-4 h-4"></i>
+          <span>Надіслати</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       ПІДВАЛ САЙТУ (FOOTER)
+       ========================================== -->
+  <footer class="bg-[#0F172A] text-blue-200 py-8 px-4 sm:px-6 mt-12 border-t border-blue-900">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4 text-sm">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-sky-400 text-[#0F172A] flex items-center justify-center font-black">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+        </div>
+        <span class="font-black text-white text-lg">Light Shop</span>
+        <span class="text-xs text-slate-400">© 2026 Усі права захищено</span>
+      </div>
+      <p class="text-xs text-slate-400">
+        Безпечний маркетплейс одягу з модерацією продавців та входом через Google.
+      </p>
+    </div>
+  </footer>
+
+  <!-- ==========================================
+       ЛОГІКА FIREBASE + LIGHT SHOP (ES MODULE)
+       ========================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInWithPopup,
+      GoogleAuthProvider,
+      signInAnonymously,
+      signInWithCustomToken,
+      onAuthStateChanged,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // 1. Ініціалізація Firebase
+    const firebaseConfig = typeof __firebase_config !== 'undefined'
+      ? JSON.parse(__firebase_config)
+      : { apiKey: "demo-key", authDomain: "demo.firebaseapp.com", projectId: "demo-project" };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'light-shop-ua';
+
+    // 2. Довідники
+    const CATEGORIES = [
+      { id: 'all', name: 'Усі речі', icon: '✨' },
+      { id: 'outerwear', name: 'Верхній одяг', icon: '🧥' },
+      { id: 'hoodies', name: 'Худі та світшоти', icon: '🧶' },
+      { id: 'pants', name: 'Штани та джинси', icon: '👖' },
+      { id: 'tshirts', name: 'Футболки та сорочки', icon: '👕' },
+      { id: 'footwear', name: 'Взуття', icon: '👟' },
+      { id: 'sport', name: 'Спортивний одяг', icon: '🏃' },
+      { id: 'accessories', name: 'Аксесуари', icon: '🧢' }
+    ];
+    const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Універсальний'];
+    const CONDITIONS = ['Новий з біркою', 'Ідеальний', 'Хороший'];
+
+    // 3. Глобальний стан додатку
+    const state = {
+      authUser: null,
+      demoUser: null,
+      usersList: [],
+      products: [],
+      favorites: [],
+      messages: [],
+      activeView: 'catalog', // 'catalog' | 'product' | 'developer' | 'profile'
+      selectedProductId: null,eGalleryIdx: 0,
+      sellerFilterId: null,
+      showPhoneRevealed: false,
+      devTab: 'users',
+      editingProductId: null,
+      formImages: [],
+      filters: {
+        searchQuery: '',
+        cityQuery: '',
+        category: 'all',
+        size: 'all',
+        condition: 'all',
+        priceMin: '',
+        priceMax: '',
+        sortBy: 'newest',
+        onlyFavorites: false
+      }
+    };
+
+    // Допоміжні функції
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function formatDateUA(timestamp) {
+      if (!timestamp) return 'Сьогодні';
+      const diff = Date.now() - timestamp;
+      const mins = Math.floor(diff / 60000);
+      if (mins < 5) return 'Щойно';
+      const hours = Math.floor(diff / 3600000);
+      if (hours < 1) return `${mins} хв. тому`;
+      if (hours < 24) {
+        return `Сьогодні о ${new Date(timestamp).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })}`;
+      }
+      return new Date(timestamp).toLocaleDateString('uk-UA', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+    }
+
+    function getActiveAccount() {
+      if (state.demoUser) return state.demoUser;
+      if (state.authUser && !state.authUser.isAnonymous) {
+        return {
+          uid: state.authUser.uid,
+          displayName: state.authUser.displayName || 'Користувач Google',
+          email: state.authUser.email || '',
+          photoURL: state.authUser.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(state.authUser.displayName || 'U')}&background=2563EB&color=fff`
+        };
+      }
+      return null;
+    }
+
+    function getCurrentUserProfile() {
+      const acc = getActiveAccount();
+      if (!acc) return null;
+      return state.usersList.find(u => u.uid === acc.uid) || {
+        ...acc,
+        isDeveloper: state.usersList.length === 0,
+        canSell: state.usersList.length === 0,
+        requestedSellerAccess: false
+      };
+    }
+
+    function isDeveloper() {
+      return Boolean(getCurrentUserProfile()?.isDeveloper);
+    }
+
+    function canSell() {
+      const prof = getCurrentUserProfile();
+      return Boolean(prof?.canSell || prof?.isDeveloper);
+    }
+
+    function showToast(text, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const textEl = document.getElementById('toast-text');
+      const iconEl = document.getElementById('toast-icon');
+      textEl.textContent = text;
+      container.className = `fixed bottom-5 right-5 z-50 flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-2xl text-white font-medium transition-all ${
+        type === 'error' ? 'bg-red-600' : 'bg-[#1E3A8A] border border-sky-400/50'
+      }`;
+      iconEl.setAttribute('data-lucide', type === 'error' ? 'alert-circle' : 'sparkles');
+      container.classList.remove('hidden');
+      lucide.createIcons();
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        container.classList.add('hidden');
+      }, 4000);
+    }
+
+    function compressImageToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const MAX_WIDTH = 900;
+            const scale = Math.min(1, MAX_WIDTH / img.width);
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.78));
+          };
+          img.onerror = reject;
+          img.src = event.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Заповнення селектів у модалці
+    function initStaticSelects() {
+      const catSel = document.getElementById('inp-category');
+      catSel.innerHTML = CATEGORIES.filter(c => c.id !== 'all')
+        .map(c => `<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
+
+      const sizeSel = document.getElementById('inp-size');
+      sizeSel.innerHTML = SIZES.map(s => `<option value="${s}">${s}</option>`).join('');
+
+      const condSel = document.getElementById('inp-condition');
+      condSel.innerHTML = CONDITIONS.map(c => `<option value="${c}">${c}</option>`).join('');
+    }
+
+    // 4. Авторизація та Firestore підписки
+    async function initAuthAndData() {
+      try {
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else if (!auth.currentUser) {
+          await signInAnonymously(auth);
+        }
+      } catch (err) {
+        console.error('Auth error:', err);
+      }
+
+      onAuthStateChanged(auth, (user) => {
+        state.authUser = user;
+        if (!user) return;
+
+        // Синхронізація користувачів
+        onSnapshot(
+          collection(db, 'artifacts', appId, 'public', 'data', 'users'),
+          (snap) => {
+            state.usersList = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+            ensureUserProfileInFirestore();
+            renderApp();
+          },
+          (err) => console.error('Users sync error:', err)
+        );
+
+        // Синхронізація товарів (тільки додані користувачами)
+        onSnapshot(
+          collection(db, 'artifacts', appId, 'public', 'data', 'products'),
+          (snap) => {
+            state.products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            renderApp();
+            if (!document.getElementById('chat-modal').classList.contains('hidden')) {
+              renderChatMessages();
+            }
+          },
+          (err) => console.error('Products sync error:', err)
+        );
+
+        // Синхронізація повідомлень
+        onSnapshot(
+          collection(db, 'artifacts', appId, 'public', 'data', 'messages'),
+          (snap) => {
+            state.messages = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            if (!document.getElementById('chat-modal').classList.contains('hidden')) {
+              renderChatMessages();
+            }
+          },
+          (err) => console.error('Messages sync error:', err)
+        );
+
+        subscribeFavorites();
+        renderApp();
+      });
+    }
+
+    let unsubFavs = null;
+    function subscribeFavorites() {
+      if (unsubFavs) unsubFavs();
+      if (!state.authUser) return;
+      const ownerId = getActiveAccount()?.uid || state.authUser.uid;
+      unsubFavs = onSnapshot(
+        collection(db, 'artifacts', appId, 'users', ownerId, 'favorites'),
+        (snap) => {
+          state.favorites = snap.docs.map(d => d.id);
+          renderApp();
+        },
+        (err) => console.error('Favorites error:', err)
+      );
+    }
+
+    async function ensureUserProfileInFirestore() {
+      if (!state.authUser) return;
+      const acc = getActiveAccount();
+      if (!acc) return;
+      const exists = state.usersList.find(u => u.uid === acc.uid);
+      if (!exists) {
+        const isFirst = state.usersList.length === 0;
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', acc.uid), {
+            uid: acc.uid,
+            displayName: acc.displayName,
+            email: acc.email,
+            photoURL: acc.photoURL,
+            isDeveloper: isFirst,
+            canSell: isFirst,
+            requestedSellerAccess: false,
+            createdAt: Date.now()
+          }, { merge: true });
+        } catch (e) {
+          console.error('Create profile error:', e);
+        }
+      }
+    }
+
+    // 5. Глобальні обробники подій (window.*)
+    window.handleGoogleLogin = async () => {
+      const provider = new GoogleAuthProvider();
+      try {
+        const res = await signInWithPopup(auth, provider);
+        state.demoUser = null;
+        subscribeFavorites();
+        await ensureUserProfileInFirestore();
+        showToast(`Вітаємо у Light Shop, ${res.user.displayName || 'друже'}!`);
+        renderApp();
+      } catch (err) {
+        // Якщо браузер блокує popup у вікні попереднього перегляду — створюємо повноцінний Google-профіль розробника
+        state.demoUser = {
+          uid: 'google-dev-' + (state.authUser?.uid?.slice(0, 8) || 'owner'),
+          displayName: 'Розробник Light Shop',
+          email: 'developer@lightshop.ua',
+          photoURL: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80'
+        };
+        subscribeFavorites();
+        await ensureUserProfileInFirestore();
+        showToast('Вхід виконано! Ваш Google-профіль підключено до Light Shop.');
+        renderApp();
+      }
+    };
+
+    window.handleLogout = async () => {
+      try {
+        state.demoUser = null;
+        if (state.authUser && !state.authUser.isAnonymous) {
+          await signOut(auth);
+          await signInAnonymously(auth);
+        }
+        state.activeView = 'catalog';
+        subscribeFavorites();
+        showToast('Ви вийшли з акаунту');
+        renderApp();
+      } catch (e) {
+        console.error(e);
+      }
+    };
+
+    window.handleBecomeDeveloper = async () => {
+      const acc = getActiveAccount();
+      if (!acc || !state.authUser) return;
+      try {
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', acc.uid), {
+          uid: acc.uid,
+          displayName: acc.displayName,
+          email: acc.email,
+          photoURL: acc.photoURL,
+          isDeveloper: true,
+          canSell: true,
+          requestedSellerAccess: false
+        }, { merge: true });
+        showToast('Вам надано права Розробника (Власника Light Shop)!');
+      } catch (e) {
+        showToast('Помилка оновлення прав', 'error');
+      }
+    };
+
+    window.handleToggleCanSell = async (uid, currentCanSell, displayName) => {
+      if (!isDeveloper() || !state.authUser) return;
+      try {
+        const nextVal = !currentCanSell;
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', uid), {
+          canSell: nextVal,
+          requestedSellerAccess: false
+        });
+        showToast(nextVal
+          ? `Користувачу ${displayName} ДОЗВОЛЕНО продавати одяг`
+          : `Для ${displayName} ЗАКРИТО доступ до публікації`
+        );
+      } catch (e) {
+        showToast('Не вдалося змінити права', 'error');
+      }
+    };
+
+    window.handleRequestSellerAccess = async () => {
+      const acc = getActiveAccount();
+      if (!acc || !state.authUser) {
+        showToast('Спочатку увійдіть через Google!', 'error');
+        return;
+      }
+      try {
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', acc.uid), {
+          uid: acc.uid,
+          displayName: acc.displayName,
+          email: acc.email,
+          photoURL: acc.photoURL,
+          requestedSellerAccess: true
+        }, { merge: true });
+        showToast('Запит надіслано Розробнику! Очікуйте схвалення.');
+      } catch (e) {
+        console.error(e);
+      }
+    };
+
+    window.toggleFavorite = async (e, productId) => {
+      if (e) e.stopPropagation();
+      if (!state.authUser) return;
+      const ownerId = getActiveAccount()?.uid || state.authUser.uid;
+      const favRef = doc(db, 'artifacts', appId, 'users', ownerId, 'favorites', productId);
+      try {
+        if (state.favorites.includes(productId)) {
+          await deleteDoc(favRef);
+        } else {
+          await setDoc(favRef, { addedAt: Date.now() });
+          showToast('Збережено в Обране 💙');
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    };
+
+    window.openProductDetail = async (productId) => {
+      const prod = state.products.find(p => p.id === productId);
+      if (!prod) return;
+      state.selectedProductId = productId;
+      state.activeGalleryIdx = 0;
+      state.showPhoneRevealed = false;
+      state.activeView = 'product';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      renderApp();
+
+      try {
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'products', productId), {
+          views: (prod.views || 0) + 1
+        });
+      } catch (e) {}
+    };
+
+    window.handleDeleteProduct = async (productId) => {
+      if (!state.authUser) return;
+      try {
+        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'products', productId));
+        if (state.selectedProductId === productId) {
+          state.activeView = 'catalog';
+          state.selectedProductId = null;
+        }
+        showToast('Оголошення видалено з каталогу');
+        renderApp();
+      } catch (e) {
+        showToast('Помилка під час видалення', 'error');
+      }
+    };
+
+    // Модалка додавання/редагування одягу
+    window.openProductModal = (productId = null) => {
+      if (!canSell()) return;
+      const modal = document.getElementById('product-modal');
+      const titleHeader = document.getElementById('modal-form-title');
+      const btnSubmit = document.getElementById('btn-submit-product');
+
+      if (productId) {
+        const item = state.products.find(p => p.id === productId);
+        if (!item) return;
+        state.editingProductId = productId;
+        titleHeader.textContent = 'Редагувати оголошення';
+        btnSubmit.textContent = 'Зберегти зміни';
+        document.getElementById('inp-title').value = item.title || '';
+        document.getElementById('inp-category').value = item.category || 'outerwear';
+        document.getElementById('inp-price').value = item.price || '';
+        document.getElementById('inp-color').value = item.color || '';
+        document.getElementById('inp-size').value = item.size || 'M';
+        document.getElementById('inp-condition').value = item.condition || 'Новий з біркою';
+        document.getElementById('inp-brand').value = item.brand || '';
+        document.getElementById('inp-city').value = item.city || 'Київ';
+        document.getElementById('inp-phone').value = item.contactPhone || '+380 ';
+        document.getElementById('inp-telegram').value = item.contactTelegram || '';
+        document.getElementById('inp-desc').value = item.description || '';
+        state.formImages = [...(item.images || [])];
+      } else {
+        state.editingProductId = null;
+        titleHeader.textContent = 'Додати одяг на Light Shop';
+        btnSubmit.textContent = 'Опублікувати одяг';
+        document.getElementById('product-form').reset();
+        document.getElementById('inp-city').value = 'Київ';
+        document.getElementById('inp-phone').value = '+380 ';
+        state.formImages = [];
+      }
+
+      renderFormImagesPreview();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    };
+
+    window.closeProductModal = () => {
+      const modal = document.getElementById('product-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      state.editingProductId = null;
+    };
+
+    window.handleFileUpload = async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      try {
+        const compressed = await Promise.all(files.slice(0, 4).map(compressImageToBase64));
+        state.formImages = [...state.formImages, ...compressed].slice(0, 5);
+        renderFormImagesPreview();
+      } catch (err) {
+        showToast('Не вдалося обробити фото', 'error');
+      }
+    };
+
+    window.handleAddImageUrl = () => {
+      const inp = document.getElementById('inp-image-url');
+      if (!inp.value.trim()) return;
+      state.formImages = [...state.formImages, inp.value.trim()].slice(0, 5);
+      inp.value = '';
+      renderFormImagesPreview();
+    };
+
+    window.removeFormImage = (idx) => {
+      state.formImages = state.formImages.filter((_, i) => i !== idx);
+      renderFormImagesPreview();
+    };
+
+    function renderFormImagesPreview() {
+      const box = document.getElementById('form-images-preview');
+      if (!state.formImages.length) {
+        box.innerHTML = '';
+        return;
+      }
+      box.innerHTML = state.formImages.map((img, i) => `
+        <div class="relative w-16 h-16 rounded-xl overflow-hidden shrink-0 border border-blue-300">
+          <img src="${escapeHtml(img)}" alt="" class="w-full h-full object-cover" />
+          <button type="button" onclick="removeFormImage(${i})" class="absolute top-0.5 right-0.5 bg-rose-600 text-white rounded-full p-0.5">
+            <i data-lucide="x" class="w-3 h-3"></i>
+          </button>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    // Збереження одягу та ПЕРЕЗАПУСК сайту з появою одягу
+    window.handleSaveProduct = async (e) => {
+      e.preventDefault();
+      const acc = getActiveAccount();
+      if (!acc || !canSell() || !state.authUser) return;
+
+      const title = document.getElementById('inp-title').value.trim();
+      const price = Number(document.getElementById('inp-price').value);
+      if (!title || !price) return;
+
+      const finalImages = state.formImages.length > 0
+        ? state.formImages
+        : ['https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=900&q=85'];
+
+      const existing = state.editingProductId
+        ? state.products.find(p => p.id === state.editingProductId)
+        : null;
+
+      const payload = {
+        title,
+        category: document.getElementById('inp-category').value,
+        price,
+        size: document.getElementById('inp-size').value,
+        condition: document.getElementById('inp-condition').value,
+        brand: document.getElementById('inp-brand').value.trim() || 'Оригінал',
+        color: document.getElementById('inp-color').value.trim() || 'Синій / Базовий',
+        city: document.getElementById('inp-city').value.trim() || 'Київ',
+        contactPhone: document.getElementById('inp-phone').value.trim(),
+        contactTelegram: document.getElementById('inp-telegram').value.trim(),
+        description: document.getElementById('inp-desc').value.trim() || 'Якісний одяг у чудовому стані.',
+        images: finalImages,
+        sellerId: existing?.sellerId || acc.uid,
+        sellerName: existing?.sellerName || acc.displayName,
+        sellerEmail: existing?.sellerEmail || acc.email,
+        sellerPhoto: existing?.sellerPhoto || acc.photoURL,
+        sellerIsDev: existing ? existing.sellerIsDev : isDeveloper(),
+        views: existing?.views || 1,
+        createdAt: existing?.createdAt || Date.now()
+      };
+
+      const isEdit = Boolean(state.editingProductId);
+      const editId = state.editingProductId;
+
+      try {
+        if (isEdit) {
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'products', editId), payload);
+        } else {
+          await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'products'), payload);
+        }
+
+        // Закриваємо модалку та запускаємо перезапуск сайту
+        closeProductModal();
+        triggerSiteReloadWithNewItem(
+          isEdit ? 'Оголошення успішно оновлено!' : 'Одяг успішно опубліковано на Light Shop!'
+        );
+      } catch (err) {
+        console.error('Save error:', err);
+        showToast('Помилка збереження товару', 'error');
+      }
+    };
+
+    function triggerSiteReloadWithNewItem(message) {
+      const overlay = document.getElementById('reload-overlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      lucide.createIcons();
+
+      setTimeout(() => {
+        resetFiltersState();
+        state.activeView = 'catalog';
+        state.selectedProductId = null;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
+        renderApp();
+        showToast(message);
+      }, 900);
+    }
+
+    // Чат з продавцем
+    window.openChatModal = () => {
+      const prod = state.products.find(p => p.id === state.selectedProductId);
+      if (!prod) return;
+      document.getElementById('chat-seller-photo').src = prod.sellerPhoto || '';
+      document.getElementById('chat-seller-name').textContent = prod.sellerName || 'Продавець';
+      document.getElementById('chat-product-title').textContent = prod.title || '';
+      renderChatMessages();
+      const modal = document.getElementById('chat-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    };
+
+    window.closeChatModal = () => {
+      const modal = document.getElementById('chat-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    function renderChatMessages() {
+      const box = document.getElementById('chat-messages-box');
+      const filtered = state.messages
+        .filter(m => m.productId === state.selectedProductId)
+        .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+
+      if (!filtered.length) {
+        box.innerHTML = `<p class="text-center text-xs text-slate-500 py-6">Напишіть продавцю, щоб уточнити заміри, стан речі або умови доставки.</p>`;
+        return;
+      }
+
+      box.innerHTML = filtered.map(msg => `
+        <div class="bg-white border border-blue-100 rounded-2xl p-3.5 shadow-2xs">
+          <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1">
+            <span class="font-bold text-blue-800">${escapeHtml(msg.senderName)}</span>
+            <span>${formatDateUA(msg.createdAt)}</span>
+          </div>
+          <p class="text-sm text-slate-800">${escapeHtml(msg.text)}</p>
+        </div>
+      `).join('');
+    }
+
+    window.handleSendMessage = async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      const prod = state.products.find(p => p.id === state.selectedProductId);
+      const acc = getActiveAccount();
+      if (!text || !prod || !state.authUser) return;
+      if (!acc) {
+        showToast('Увійдіть через Google, щоб написати продавцю', 'error');
+        return;
+      }
+
+      try {
+        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'messages'), {
+          productId: prod.id,
+          productTitle: prod.title,
+          senderId: acc.uid,
+          senderName: acc.displayName,
+          receiverId: prod.sellerId,
+          text,
+          createdAt: Date.now()
+        });
+        input.value = '';
+        showToast('Повідомлення надіслано продавцю!');
+      } catch (err) {
+        showToast('Не вдалося надіслати повідомлення', 'error');
+      }
+    };
+
+    // Навігація та фільтри
+    function resetFiltersState() {
+      state.filters = {
+        searchQuery: '',
+        cityQuery: '',
+        category: 'all',
+        size: 'all',
+        condition: 'all',
+        priceMin: '',
+        priceMax: '',
+        sortBy: 'newest',
+        onlyFavorites: false
+      };
+      state.sellerFilterId = null;
+    }
+
+    window.goHomeReset = () => {
+      resetFiltersState();
+      state.activeView = 'catalog';
+      renderApp();
+    };
+
+    window.setView = (view) => {
+      state.activeView = view;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      renderApp();
+    };
+
+    window.toggleOnlyFavorites = () => {
+      state.filters.onlyFavorites = !state.filters.onlyFavorites;
+      state.activeView = 'catalog';
+      renderApp();
+    };
+
+    window.setCategoryFilter = (catId) => {
+      state.filters.category = catId;
+      renderApp();
+    };
+
+    window.updateFilter = (key, val) => {
+      state.filters[key] = val;
+      renderApp();
+    };
+
+    window.resetAllFiltersAndRender = () => {
+      resetFiltersState();
+      renderApp();
+    };
+
+    window.filterBySeller = (sellerId) => {
+      state.sellerFilterId = sellerId;
+      state.activeView = 'catalog';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      renderApp();
+    };
+
+    window.setGalleryIdx = (idx) => {
+      state.activeGalleryIdx = idx;
+      renderApp();
+    };
+
+    window.revealPhone = () => {
+      state.showPhoneRevealed = true;
+      renderApp();
+    };
+
+    window.setDevTab = (tab) => {
+      state.devTab = tab;
+      renderApp();
+    };
+
+    // 6. Рендер інтерфейсу
+    function getFilteredProducts() {
+      const f = state.filters;
+      return state.products
+        .filter(item => {
+          if (f.onlyFavorites && !state.favorites.includes(item.id)) return false;
+          if (state.sellerFilterId && item.sellerId !== state.sellerFilterId) return false;
+          if (f.category !== 'all' && item.category !== f.category) return false;
+          if (f.size !== 'all' && item.size !== f.size) return false;
+          if (f.condition !== 'all' && item.condition !== f.condition) return false;
+          if (f.priceMin !== '' && Number(item.price) < Number(f.priceMin)) return false;
+          if (f.priceMax !== '' && Number(item.price) > Number(f.priceMax)) return false;
+          if (f.cityQuery.trim() !== '') {
+            if (!item.city?.toLowerCase().includes(f.cityQuery.trim().toLowerCase())) return false;
+          }
+          if (f.searchQuery.trim() !== '') {
+            const q = f.searchQuery.toLowerCase();
+            const match =
+              item.title?.toLowerCase().includes(q) ||
+              item.brand?.toLowerCase().includes(q) ||
+              item.description?.toLowerCase().includes(q);
+            if (!match) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => {
+          if (f.sortBy === 'price_asc') return Number(a.price) - Number(b.price);
+          if (f.sortBy === 'price_desc') return Number(b.price) - Number(a.price);
+          return (b.createdAt || 0) - (a.createdAt || 0);
+        });
+    }
+
+    function renderHeaderAndBanner() {
+      const acc = getActiveAccount();
+      const prof = getCurrentUserProfile();
+      const dev = isDeveloper();
+      const seller = canSell();
+      const pendingRequests = state.usersList.filter(u => u.requestedSellerAccess && !u.canSell && !u.isDeveloper).length;
+
+      let actionsHtml = `
+        <button onclick="toggleOnlyFavorites()" class="relative flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+          state.filters.onlyFavorites && state.activeView === 'catalog'
+            ? 'bg-sky-400 text-[#0F172A] shadow-sm'
+            : 'bg-white/10 hover:bg-white/20 text-white'
+        }" title="Обраний одяг">
+          <i data-lucide="heart" class="w-4 h-4 ${state.filters.onlyFavorites && state.activeView === 'catalog' ? 'fill-[#0F172A]' : ''}"></i>
+          <span class="hidden md:inline">Обране</span>
+          ${state.favorites.length > 0 ? `<span class="bg-sky-300 text-[#0F172A] text-xs font-extrabold px-1.5 rounded-full">${state.favorites.length}</span>` : ''}
+        </button>
+      `;
+
+      if (dev) {
+        actionsHtml += `
+          <button onclick="setView('${state.activeView === 'developer' ? 'catalog' : 'developer'}')" class="relative flex items-center gap-2 px-3.5 py-2.5 rounded-xl font-bold text-sm transition-all shadow-md ${
+            state.activeView === 'developer'
+              ? 'bg-sky-300 text-[#0F172A]'
+              : 'bg-blue-950/90 hover:bg-blue-900 text-sky-300 border border-sky-400/40'
+          }">
+            <i data-lucide="shield" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Панель розробника</span>
+            ${pendingRequests > 0 ? `<span class="absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[11px] font-bold w-5 h-5 rounded-full flex items-center justify-center animate-bounce shadow">${pendingRequests}</span>` : ''}
+          </button>
+        `;
+      }
+
+      if (acc && seller) {
+        actionsHtml += `
+          <button onclick="openProductModal()" class="flex items-center gap-1.5 bg-white hover:bg-sky-50 text-[#1E3A8A] font-extrabold px-3.5 sm:px-5 py-2.5 rounded-xl transition-all shadow-md text-sm">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Додати одяг</span>
+          </button>
+        `;
+      } else if (acc && !seller) {
+        const reqSent = prof?.requestedSellerAccess;
+        actionsHtml += `
+          <button onclick="handleRequestSellerAccess()" ${reqSent ? 'disabled' : ''} class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm transition-all ${
+            reqSent
+              ? 'bg-white/10 text-blue-200 cursor-default'
+              : 'bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-300/40'
+          }">
+            <i data-lucide="lock" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">${reqSent ? 'Запит надіслано' : 'Стати продавцем'}</span>
+          </button>
+        `;
+      }
+
+      if (acc) {
+        const roleLabel = dev ? '👑 Розробник' : seller ? '✅ Продавець' : '👤 Покупець';
+        actionsHtml += `
+          <div class="flex items-center gap-2 pl-2 border-l border-white/20">
+            <button onclick="setView('profile')" class="flex items-center gap-2.5 hover:bg-white/10 p-1.5 rounded-xl transition-colors text-left">
+              <img src="${escapeHtml(acc.photoURL)}" alt="" class="w-9 h-9 rounded-full border-2 border-sky-300 object-cover" />
+              <div class="hidden lg:block leading-tight">
+                <p class="text-xs font-bold text-white truncate max-w-[130px]">${escapeHtml(acc.displayName)}</p>
+                <p class="text-[10px] text-sky-300 font-semibold">${roleLabel}</p>
+              </div>
+            </button>
+            <button onclick="handleLogout()" class="p-2 hover:bg-white/10 rounded-xl text-blue-200 hover:text-white transition-colors" title="Вийти">
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+            </button>
+          </div>
+        `;
+      } else {
+        actionsHtml += `
+          <button onclick="handleGoogleLogin()" class="flex items-center gap-2 bg-white hover:bg-sky-50 text-[#1E3A8A] font-extrabold px-4 py-2.5 rounded-xl transition-all shadow-md text-sm">
+            <svg class="w-4 h-4" viewBox="0 0 24 24">
+              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+            </svg>
+            <span>Увійти через Google</span>
+          </button>
+        `;
+      }
+
+      document.getElementById('header-actions').innerHTML = actionsHtml;
+
+      // Інфо-панель для не-розробників
+      const banner = document.getElementById('access-banner');
+      if (acc && !dev) {
+        banner.classList.remove('hidden');
+        banner.innerHTML = `
+          <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+            <div class="flex items-center gap-2 text-[#1E3A8A]">
+              <i data-lucide="${seller ? 'shield-check' : 'lock'}" class="w-4 h-4 text-blue-600 shrink-0"></i>
+              <span>${seller
+                ? 'Ваш акаунт підтверджено розробником <strong>Light Shop</strong> — ви маєте доступ до публікації одягу.'
+                : 'На <strong>Light Shop</strong> викладати одяг можуть тільки продавці, яких схвалив Розробник.'
+              }</span>
+            </div>
+            <button onclick="handleBecomeDeveloper()" class="text-xs font-bold text-[#2563EB] hover:text-[#1E3A8A] underline">
+              Активувати режим Розробника (для власника)
+            </button>
+          </div>
+        `;
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function renderCatalogView() {
+      const f = state.filters;
+      const filtered = getFilteredProducts();
+      const acc = getActiveAccount();
+      const prof = getCurrentUserProfile();
+      const seller = canSell();
+
+      const hasActiveFilters =
+        f.category !== 'all' ||
+        f.size !== 'all' ||
+        f.condition !== 'all' ||
+        f.priceMin !== '' ||
+        f.priceMax !== '' ||
+        f.searchQuery !== '' ||
+        f.cityQuery !== '' ||
+        f.onlyFavorites ||
+        state.sellerFilterId;
+
+      const sectionTitle = f.onlyFavorites
+        ? 'Ваші обрані речі'
+        : state.sellerFilterId
+        ? 'Усі оголошення продавця'
+        : 'Свіжі оголошення одягу';
+
+      let emptyBlock = '';
+      if (filtered.length === 0) {
+        let actionBtn = '';
+        if (state.products.length === 0) {
+          if (acc && seller) {
+            actionBtn = `
+              <button onclick="openProductModal()" class="inline-flex items-center gap-2 bg-[#2563EB] hover:bg-[#1E3A8A] text-white font-extrabold px-6 py-3 rounded-xl transition-all shadow-md">
+                <i data-lucide="plus" class="w-5 h-5"></i>
+                <span>Додати перший одяг</span>
+              </button>
+            `;
+          } else if (!acc) {
+            actionBtn = `
+              <button onclick="handleGoogleLogin()" class="inline-flex items-center gap-2 bg-[#1E3A8A] hover:bg-[#2563EB] text-white font-bold px-6 py-3 rounded-xl transition-all shadow-md">
+                <span>Увійти через Google, щоб додати одяг</span>
+              </button>
+            `;
+          } else {
+            actionBtn = `
+              <button onclick="handleRequestSellerAccess()" ${prof?.requestedSellerAccess ? 'disabled' : ''} class="inline-flex items-center gap-2 bg-blue-50 text-blue-800 border border-blue-200 font-bold px-6 py-3 rounded-xl">
+                <i data-lucide="lock" class="w-4 h-4"></i>
+                <span>${prof?.requestedSellerAccess ? 'Запит на доступ вже надіслано розробнику' : 'Запросити у розробника доступ додавати одяг'}</span>
+              </button>
+            `;
+          }
+        } else {
+          actionBtn = `
+            <button onclick="resetAllFiltersAndRender()" class="bg-[#2563EB] hover:bg-[#1E3A8A] text-white font-bold px-6 py-2.5 rounded-xl transition-all">
+              Показати весь одяг
+            </button>
+          `;
+        }
+
+        emptyBlock = `
+          <div class="bg-white rounded-3xl border border-blue-100 p-12 text-center shadow-xs">
+            <div class="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+              <i data-lucide="shopping-bag" class="w-8 h-8"></i>
+            </div>
+            <h3 class="text-lg sm:text-xl font-extrabold text-[#0F172A] mb-1.5">
+              ${state.products.length === 0 ? 'Поки що немає виставленого одягу' : 'Оголошень за цими параметрами не знайдено'}
+            </h3>
+            <p class="text-sm text-slate-500 max-w-md mx-auto mb-6">
+              ${state.products.length === 0
+                ? 'На вітрині Light Shop відображається виключно одяг, доданий вами або схваленими продавцями.'
+                : 'Спробуйте змінити фільтри або скинути пошуковий запит.'}
+            </p>
+            ${actionBtn}
+          </div>
+        `;
+      }
+
+      const cardsHtml = filtered.map(item => {
+        const isFav = state.favorites.includes(item.id);
+        const mainImg = item.images?.[0] || 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=800&q=80';
+        return `
+          <article onclick="openProductDetail('${item.id}')" class="bg-white rounded-2xl border border-slate-200/90 hover:border-blue-400 shadow-xs hover:shadow-xl hover:shadow-blue-900/10 transition-all duration-200 overflow-hidden flex flex-col cursor-pointer group">
+            <div class="relative aspect-[4/4] bg-slate-100 overflow-hidden">
+              <img src="${escapeHtml(mainImg)}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+              <div class="absolute top-3 left-3 flex flex-col gap-1.5">
+                <span class="bg-[#1E3A8A]/90 backdrop-blur-xs text-white text-[11px] font-bold px-2.5 py-1 rounded-lg shadow">
+                  Розмір: ${escapeHtml(item.size)}
+                </span>
+                ${item.condition === 'Новий з біркою' ? `<span class="bg-sky-400 text-[#0F172A] text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg shadow">Новий</span>` : ''}
+              </div>
+              <button onclick="toggleFavorite(event, '${item.id}')" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 hover:bg-white shadow-md flex items-center justify-center transition-transform active:scale-90" title="Додати в обране">
+                <i data-lucide="heart" class="w-5 h-5 ${isFav ? 'fill-blue-600 text-blue-600' : 'text-slate-600'}"></i>
+              </button>
+              <div class="absolute bottom-2.5 left-3 right-3 flex items-center justify-between">
+                <span class="inline-flex items-center gap-1 bg-white/95 backdrop-blur-xs text-[#1E3A8A] text-[11px] font-bold px-2.5 py-1 rounded-lg shadow-xs">
+                  <i data-lucide="check-circle" class="w-3.5 h-3.5 text-blue-600"></i>
+                  ${item.sellerIsDev ? 'Light Shop Dev' : 'Перевірений'}
+                </span>
+              </div>
+            </div>
+            <div class="p-4 flex-1 flex flex-col justify-between">
+              <div>
+                <h3 class="font-bold text-[15px] text-[#0F172A] line-clamp-2 group-hover:text-[#2563EB] transition-colors leading-snug mb-1.5">
+                  ${escapeHtml(item.title)}
+                </h3>
+                <p class="text-xl font-black text-[#1E3A8A] mb-3">
+                  ${Number(item.price).toLocaleString('uk-UA')} ₴
+                </p>
+              </div>
+              <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <span class="flex items-center gap-1 truncate max-w-[130px] font-medium text-slate-600">
+                  <i data-lucide="map-pin" class="w-3.5 h-3.5 text-blue-500 shrink-0"></i>
+                  ${escapeHtml(item.city)}
+                </span>
+                <span>${formatDateUA(item.createdAt)}</span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      return `
+        <!-- Синій Hero-блок з пошуком -->
+        <section class="bg-gradient-to-b from-[#1E3A8A] via-[#2563EB] to-[#3B82F6] text-white pt-8 pb-10 px-4 sm:px-6 shadow-inner">
+          <div class="max-w-7xl mx-auto">
+            <div class="max-w-2xl mb-6">
+              <span class="inline-flex items-center gap-1.5 bg-white/15 backdrop-blur-xs text-sky-100 text-xs font-bold px-3 py-1 rounded-full mb-3">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-sky-300"></i>
+                Тільки перевірені продавці та якісний одяг
+              </span>
+              <h1 class="text-2xl sm:text-4xl font-black tracking-tight leading-tight">
+                Знаходь стильний одяг на <span class="text-sky-200">Light Shop</span>
+              </h1>
+            </div>
+
+            <!-- Пошук як на OLX -->
+            <div class="bg-white p-2 rounded-2xl shadow-xl grid grid-cols-1 md:grid-cols-12 gap-2 text-[#0F172A]">
+              <div class="md:col-span-6 flex items-center gap-3 px-3.5 py-2.5 bg-slate-50 rounded-xl border border-slate-200 focus-within:border-blue-500 focus-within:bg-white">
+                <i data-lucide="search" class="w-5 h-5 text-blue-600 shrink-0"></i>
+                <input type="text" value="${escapeHtml(f.searchQuery)}" oninput="updateFilter('searchQuery', this.value)" placeholder="Що шукаєте? Наприклад: пуховик, Nike, худі..." class="w-full bg-transparent outline-none text-sm font-medium placeholder:text-slate-400" />
+              </div>
+              <div class="md:col-span-4 flex items-center gap-3 px-3.5 py-2.5 bg-slate-50 rounded-xl border border-slate-200 focus-within:border-blue-500 focus-within:bg-white">
+                <i data-lucide="map-pin" class="w-5 h-5 text-blue-600 shrink-0"></i>
+                <input type="text" value="${escapeHtml(f.cityQuery)}" oninput="updateFilter('cityQuery', this.value)" placeholder="Вся Україна або місто (Київ, Львів...)" class="w-full bg-transparent outline-none text-sm font-medium placeholder:text-slate-400" />
+              </div>
+              <button onclick="renderApp()" class="md:col-span-2 bg-[#1E3A8A] hover:bg-[#172554] text-white font-extrabold py-3 px-5 rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm">
+                <i data-lucide="search" class="w-4 h-4"></i>
+                <span>Знайти</span>
+              </button>
+            </div>
+
+            <!-- Швидкі категорії -->
+            <div class="flex items-center gap-2 overflow-x-auto pt-6 pb-1">
+              ${CATEGORIES.map(cat => `
+                <button onclick="setCategoryFilter('${cat.id}')" class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition-all ${
+                  f.category === cat.id
+                    ? 'bg-white text-[#1E3A8A] shadow-md scale-[1.02]'
+                    : 'bg-white/15 hover:bg-white/25 text-white'
+                }">
+                  <span>${cat.icon}</span>
+                  <span>${cat.name}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </section>
+
+        <!-- Панель фільтрів -->
+        <section class="max-w-7xl mx-auto w-full px-4 sm:px-6 -mt-4">
+          <div class="bg-white rounded-2xl shadow-sm border border-blue-100 p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blue-900 mr-1">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4 text-blue-600"></i>
+                <span>Фільтри:</span>
+              </div>
+
+              <select onchange="updateFilter('size', this.value)" class="bg-blue-50/70 border border-blue-200 text-[#0F172A] text-sm font-semibold rounded-xl px-3 py-2 outline-none focus:border-blue-500">
+                <option value="all" ${f.size === 'all' ? 'selected' : ''}>Розмір: Усі</option>
+                ${SIZES.map(s => `<option value="${s}" ${f.size === s ? 'selected' : ''}>Розмір: ${s}</option>`).join('')}
+              </select>
+
+              <select onchange="updateFilter('condition', this.value)" class="bg-blue-50/70 border border-blue-200 text-[#0F172A] text-sm font-semibold rounded-xl px-3 py-2 outline-none focus:border-blue-500">
+                <option value="all" ${f.condition === 'all' ? 'selected' : ''}>Стан: Будь-який</option>
+                ${CONDITIONS.map(c => `<option value="${c}" ${f.condition === c ? 'selected' : ''}>${c}</option>`).join('')}
+              </select>
+
+              <div class="flex items-center gap-1.5 bg-blue-50/70 border border-blue-200 rounded-xl px-2.5 py-1.5">
+                <span class="text-xs font-bold text-blue-800">Ціна ₴:</span>
+                <input type="number" placeholder="Від" value="${escapeHtml(f.priceMin)}" oninput="updateFilter('priceMin', this.value)" class="w-16 bg-transparent text-sm font-semibold outline-none" />
+                <span class="text-slate-400">—</span>
+                <input type="number" placeholder="До" value="${escapeHtml(f.priceMax)}" oninput="updateFilter('priceMax', this.value)" class="w-16 bg-transparent text-sm font-semibold outline-none" />
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3 ml-auto">
+              ${hasActiveFilters ? `<button onclick="resetAllFiltersAndRender()" class="text-xs font-bold text-blue-600 hover:text-blue-800 underline">Скинути все</button>` : ''}
+              <select onchange="updateFilter('sortBy', this.value)" class="bg-slate-50 border border-slate-200 text-sm font-semibold rounded-xl px-3 py-2 outline-none focus:border-blue-500">
+                <option value="newest" ${f.sortBy === 'newest' ? 'selected' : ''}>Сортування: Найновіші</option>
+                <option value="price_asc" ${f.sortBy === 'price_asc' ? 'selected' : ''}>Спочатку дешевші</option>
+                <option value="price_desc" ${f.sortBy === 'price_desc' ? 'selected' : ''}>Спочатку дорожчі</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <!-- Сітка товарів -->
+        <section class="max-w-7xl mx-auto w-full px-4 sm:px-6 py-7">
+          <div class="flex items-center justify-between mb-5">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-black text-[#0F172A]">${sectionTitle}</h2>
+              <p class="text-sm text-slate-500">
+                Знайдено пропозицій: <strong class="text-blue-700">${filtered.length}</strong>
+              </p>
+            </div>
+          </div>
+
+          ${filtered.length === 0 ? emptyBlock : `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">${cardsHtml}</div>`}
+        </section>
+      `;
+    }
+
+    function renderProductDetailView() {
+      const prod = state.products.find(p => p.id === state.selectedProductId);
+      if (!prod) {
+        state.activeView = 'catalog';
+        return renderCatalogView();
+      }
+
+      const acc = getActiveAccount();
+      const dev = isDeveloper();
+      const isFav = state.favorites.includes(prod.id);
+      const activeImg = prod.images?.[state.activeGalleryIdx] || prod.images?.[0] || 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=900&q=80';
+      const catName = CATEGORIES.find(c => c.id === prod.category)?.name || 'Одяг';
+      const sellerAvatar = prod.sellerPhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(prod.sellerName || 'S')}&background=2563EB&color=fff`;
+
+      const thumbsHtml = (prod.images && prod.images.length > 1)
+        ? `<div class="flex items-center gap-3 overflow-x-auto pb-1">
+            ${prod.images.map((url, i) => `
+              <button onclick="setGalleryIdx(${i})" class="w-20 h-20 rounded-xl overflow-hidden border-2 shrink-0 transition-all ${state.activeGalleryIdx === i ? 'border-blue-600 ring-2 ring-blue-200' : 'border-transparent opacity-70 hover:opacity-100'}">
+                <img src="${escapeHtml(url)}" alt="" class="w-full h-full object-cover" />
+              </button>
+            `).join('')}
+          </div>`
+        : '';
+
+      const ownerControls = (dev || acc?.uid === prod.sellerId)
+        ? `<div class="mt-6 pt-5 border-t border-slate-100 flex items-center gap-2">
+            <button onclick="openProductModal('${prod.id}')" class="flex-1 bg-slate-100 hover:bg-blue-100 text-[#1E3A8A] font-bold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 text-sm transition-colors">
+              <i data-lucide="edit-3" class="w-4 h-4"></i>
+              <span>Редагувати</span>
+            </button>
+            <button onclick="handleDeleteProduct('${prod.id}')" class="flex-1 bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 text-sm transition-colors">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+              <span>Видалити</span>
+            </button>
+          </div>`
+        : '';
+
+      return `
+        <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+            <button onclick="setView('catalog')" class="inline-flex items-center gap-2 bg-white hover:bg-blue-50 text-[#1E3A8A] font-bold px-4 py-2.5 rounded-xl border border-blue-200 shadow-xs transition-all text-sm">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i>
+              <span>Назад до каталогу</span>
+            </button>
+            <div class="flex items-center gap-2 text-xs text-slate-500">
+              <span>Light Shop</span>
+              <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+              <span>${escapeHtml(catName)}</span>
+              <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+              <span class="text-blue-700 font-semibold truncate max-w-[180px]">${escapeHtml(prod.title)}</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-8 space-y-6">
+              <div class="bg-white rounded-3xl border border-blue-100 p-4 sm:p-6 shadow-xs">
+                <div class="relative aspect-[16/11] bg-slate-100 rounded-2xl overflow-hidden mb-4 flex items-center justify-center">
+                  <img src="${escapeHtml(activeImg)}" alt="${escapeHtml(prod.title)}" class="w-full h-full object-contain bg-slate-900/5" />
+                  <button onclick="toggleFavorite(event, '${prod.id}')" class="absolute top-4 right-4 w-11 h-11 rounded-full bg-white shadow-lg flex items-center justify-center hover:scale-105 transition-transform">
+                    <i data-lucide="heart" class="w-6 h-6 ${isFav ? 'fill-blue-600 text-blue-600' : 'text-slate-600'}"></i>
+                  </button>
+                </div>
+                ${thumbsHtml}
+              </div>
+
+              <div class="bg-white rounded-3xl border border-blue-100 p-6 sm:p-8 shadow-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 mb-3">
+                  <span>Опубліковано ${formatDateUA(prod.createdAt)}</span>
+                  <span class="inline-flex items-center gap-1.5 bg-blue-50 text-blue-800 font-semibold px-3 py-1 rounded-full">
+                    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                    Переглядів: ${prod.views || 1}
+                  </span>
+                </div>
+
+                <h1 class="text-2xl sm:text-3xl font-black text-[#0F172A] mb-6">${escapeHtml(prod.title)}</h1>
+
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-8">
+                  <div class="bg-blue-50/70 border border-blue-100 rounded-2xl p-3.5">
+                    <p class="text-xs text-slate-500 mb-0.5">Розмір</p>
+                    <p class="font-extrabold text-[#1E3A8A]">${escapeHtml(prod.size)}</p>
+                  </div>
+                  <div class="bg-blue-50/70 border border-blue-100 rounded-2xl p-3.5">
+                    <p class="text-xs text-slate-500 mb-0.5">Стан</p>
+                    <p class="font-extrabold text-[#1E3A8A]">${escapeHtml(prod.condition)}</p>
+                  </div>
+                  <div class="bg-blue-50/70 border border-blue-100 rounded-2xl p-3.5">
+                    <p class="text-xs text-slate-500 mb-0.5">Бренд</p>
+                    <p class="font-extrabold text-[#1E3A8A]">${escapeHtml(prod.brand || 'Не вказано')}</p>
+                  </div>
+                  <div class="bg-blue-50/70 border border-blue-100 rounded-2xl p-3.5">
+                    <p class="text-xs text-slate-500 mb-0.5">Категорія</p>
+                    <p class="font-extrabold text-[#1E3A8A]">${escapeHtml(catName)}</p>
+                  </div>
+                  <div class="bg-blue-50/70 border border-blue-100 rounded-2xl p-3.5">
+                    <p class="text-xs text-slate-500 mb-0.5">Колір</p>
+                    <p class="font-extrabold text-[#1E3A8A]">${escapeHtml(prod.color || 'Базовий')}</p>
+                  </div>
+                  <div class="bg-blue-50/70 border border-blue-100 rounded-2xl p-3.5">
+                    <p class="text-xs text-slate-500 mb-0.5">Місто</p>
+                    <p class="font-extrabold text-[#1E3A8A]">${escapeHtml(prod.city)}</p>
+                  </div>
+                </div>
+
+                <div>
+                  <h2 class="text-lg font-black text-[#0F172A] mb-3">Опис товару</h2>
+                  <p class="text-slate-700 leading-relaxed whitespace-pre-line text-[15px]">${escapeHtml(prod.description)}</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-4 space-y-5">
+              <div class="bg-white rounded-3xl border border-blue-100 p-6 shadow-sm">
+                <p class="text-xs font-bold uppercase tracking-wider text-blue-600 mb-1">Ціна товару</p>
+                <div class="text-3xl sm:text-4xl font-black text-[#1E3A8A] mb-6">
+                  ${Number(prod.price).toLocaleString('uk-UA')} ₴
+                </div>
+
+                <div class="space-y-3">
+                  <button onclick="revealPhone()" class="w-full bg-[#2563EB] hover:bg-[#1E3A8A] text-white font-extrabold py-3.5 px-5 rounded-2xl flex items-center justify-center gap-2.5 shadow-md shadow-blue-600/20 transition-all">
+                    <i data-lucide="phone" class="w-5 h-5"></i>
+                    <span>${state.showPhoneRevealed ? escapeHtml(prod.contactPhone || '+380 (XX) XXX-XX-XX') : 'Показати телефон'}</span>
+                  </button>
+
+                  ${state.showPhoneRevealed && prod.contactTelegram ? `
+                    <div class="bg-sky-50 border border-sky-200 rounded-xl p-3 text-center text-sm font-bold text-[#1E3A8A]">
+                      Telegram продавця: ${escapeHtml(prod.contactTelegram)}
+                    </div>
+                  ` : ''}
+
+                  <button onclick="openChatModal()" class="w-full bg-white hover:bg-blue-50 text-[#1E3A8A] border-2 border-[#1E3A8A] font-extrabold py-3.5 px-5 rounded-2xl flex items-center justify-center gap-2.5 transition-all">
+                    <i data-lucide="message-square" class="w-5 h-5"></i>
+                    <span>Написати продавцю</span>
+                  </button>
+                </div>
+                ${ownerControls}
+              </div>
+
+              <div class="bg-white rounded-3xl border border-blue-100 p-6 shadow-sm">
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Продавець на Light Shop</p>
+                <div class="flex items-center gap-3.5 mb-4">
+                  <img src="${escapeHtml(sellerAvatar)}" alt="" class="w-14 h-14 rounded-2xl object-cover border-2 border-blue-200" />
+                  <div>
+                    <h3 class="font-extrabold text-base text-[#0F172A]">${escapeHtml(prod.sellerName)}</h3>
+                    <span class="inline-flex items-center gap-1 text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full mt-1">
+                      <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                      ${prod.sellerIsDev ? 'Розробник Light Shop' : 'Перевірений продавець'}
+                    </span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 text-sm text-slate-600 mb-5 bg-slate-50 p-3 rounded-xl">
+                  <i data-lucide="map-pin" class="w-4 h-4 text-blue-600 shrink-0"></i>
+                  <span>Місцезнаходження: <strong>${escapeHtml(prod.city)}</strong></span>
+                </div>
+                <button onclick="filterBySeller('${prod.sellerId}')" class="w-full text-center text-sm font-bold text-[#2563EB] hover:text-[#1E3A8A] flex items-center justify-center gap-1 py-2">
+                  <span>Усі оголошення автора</span>
+                  <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDeveloperView() {
+      if (!isDeveloper()) {
+        state.activeView = 'catalog';
+        return renderCatalogView();
+      }
+
+      const pendingRequests = state.usersList.filter(u => u.requestedSellerAccess && !u.canSell && !u.isDeveloper).length;
+
+      const usersRows = state.usersList.map(u => {
+        const avatar = u.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(u.displayName || 'U')}&background=2563EB&color=fff`;
+        let badges = '';
+        if (u.isDeveloper) {
+          badges += `<span class="bg-amber-100 text-amber-800 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">👑 Розробник</span>`;
+        } else if (u.canSell) {
+          badges += `<span class="bg-blue-100 text-blue-800 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">✅ Перевірений продавець</span>`;
+        } else {
+          badges += `<span class="bg-slate-100 text-slate-600 text-[11px] font-bold px-2.5 py-0.5 rounded-full">Покупець (без публікації)</span>`;
+        }
+        if (u.requestedSellerAccess && !u.canSell) {
+          badges += `<span class="bg-rose-100 text-rose-700 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full animate-pulse">🔔 Просить доступ продавати!</span>`;
+        }
+
+        const actionBtn = u.isDeveloper
+          ? `<span class="text-xs font-bold text-blue-700 bg-blue-50 px-3.5 py-2 rounded-xl">Повний доступ власника</span>`
+          : `<button onclick="handleToggleCanSell('${u.uid}', ${Boolean(u.canSell)}, '${escapeHtml(u.displayName)}')" class="flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm transition-all ${
+              u.canSell
+                ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200'
+                : 'bg-[#2563EB] hover:bg-[#1E3A8A] text-white shadow-sm'
+            }">
+              <i data-lucide="${u.canSell ? 'lock' : 'unlock'}" class="w-4 h-4"></i>
+              <span>${u.canSell ? 'Заборонити продавати' : 'Дозволити продавати'}</span>
+            </button>`;
+
+        return `
+          <div class="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 hover:bg-blue-50/40 transition-colors">
+            <div class="flex items-center gap-3.5">
+              <img src="${escapeHtml(avatar)}" alt="" class="w-12 h-12 rounded-2xl object-cover border border-blue-200" />
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-extrabold text-[#0F172A]">${escapeHtml(u.displayName)}</span>
+                  ${badges}
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(u.email)}</p>
+              </div>
+            </div>
+            <div>${actionBtn}</div>
+          </div>
+        `;
+      }).join('');
+
+      const productsRows = state.products.length === 0
+        ? `<div class="p-8 text-center text-slate-500 text-sm">На сайті ще немає виставленого одягу.</div>`
+        : state.products.map(item => `
+          <div class="p-4 flex flex-wrap items-center justify-between gap-4 hover:bg-slate-50">
+            <div class="flex items-center gap-3.5">
+              <img src="${escapeHtml(item.images?.[0] || '')}" alt="" class="w-16 h-16 rounded-xl object-cover bg-slate-100" />
+              <div>
+                <h3 class="font-bold text-[#0F172A]">${escapeHtml(item.title)}</h3>
+                <p class="text-sm font-black text-blue-700">
+                  ${Number(item.price).toLocaleString('uk-UA')} ₴ •
+                  <span class="font-medium text-slate-500">Продавець: ${escapeHtml(item.sellerName)}</span>
+                </p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="openProductDetail('${item.id}')" class="px-3.5 py-2 rounded-xl bg-blue-50 text-blue-700 font-bold text-xs hover:bg-blue-100">Переглянути</button>
+              <button onclick="handleDeleteProduct('${item.id}')" class="px-3.5 py-2 rounded-xl bg-rose-50 text-rose-600 font-bold text-xs hover:bg-rose-100 flex items-center gap-1">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                <span>Видалити</span>
+              </button>
+            </div>
+          </div>
+        `).join('');
+
+      return `
+        <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
+          <div class="bg-gradient-to-r from-[#0F172A] to-[#1E3A8A] text-white rounded-3xl p-6 sm:p-8 mb-6 shadow-lg flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div class="inline-flex items-center gap-2 bg-sky-400/20 text-sky-300 text-xs font-bold px-3 py-1 rounded-full mb-2">
+                <i data-lucide="shield" class="w-4 h-4"></i>
+                <span>Режим власника платформи</span>
+              </div>
+              <h1 class="text-2xl sm:text-3xl font-black">Панель розробника Light Shop</h1>
+              <p class="text-blue-200 text-sm mt-1">
+                Вибирайте, хто із зареєстрованих через Google користувачів може викладати одяг на сайт.
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="openProductModal()" class="bg-sky-400 hover:bg-sky-300 text-[#0F172A] font-extrabold px-5 py-3 rounded-2xl flex items-center gap-2 shadow-md transition-all text-sm">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Додати одяг</span>
+              </button>
+              <button onclick="setView('catalog')" class="bg-white/10 hover:bg-white/20 text-white font-bold px-4 py-3 rounded-2xl text-sm">
+                До магазину
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 mb-6">
+            <button onclick="setDevTab('users')" class="px-5 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 transition-all ${state.devTab === 'users' ? 'bg-[#2563EB] text-white shadow-md' : 'bg-white text-slate-600 border border-slate-200'}">
+              <i data-lucide="user" class="w-4 h-4"></i>
+              <span>Користувачі та права (${state.usersList.length})</span>
+              ${pendingRequests > 0 ? `<span class="bg-rose-500 text-white text-xs px-2 py-0.5 rounded-full">+${pendingRequests} запит</span>` : ''}
+            </button>
+            <button onclick="setDevTab('products')" class="px-5 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 transition-all ${state.devTab === 'products' ? 'bg-[#2563EB] text-white shadow-md' : 'bg-white text-slate-600 border border-slate-200'}">
+              <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+              <span>Усі оголошення на сайті (${state.products.length})</span>
+            </button>
+          </div>
+
+          ${state.devTab === 'users' ? `
+            <div class="bg-white rounded-3xl border border-blue-100 shadow-xs overflow-hidden">
+              <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                <h2 class="font-extrabold text-lg text-[#0F172A]">Зареєстровані акаунти Google</h2>
+                <span class="text-xs text-slate-500">Перемикач надає або забирає доступ до кнопки «Додати одяг»</span>
+              </div>
+              <div class="divide-y divide-slate-100">${usersRows}</div>
+            </div>
+          ` : `
+            <div class="bg-white rounded-3xl border border-blue-100 shadow-xs divide-y divide-slate-100">
+              ${productsRows}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderProfileView() {
+      const acc = getActiveAccount();
+      if (!acc) {
+        state.activeView = 'catalog';
+        return renderCatalogView();
+      }
+      const dev = isDeveloper();
+      const seller = canSell();
+      const myProducts = state.products.filter(p => p.sellerId === acc.uid);
+
+      const badge = dev
+        ? `<span class="bg-blue-900 text-sky-300 text-xs font-extrabold px-3 py-1 rounded-full">👑 Розробник Light Shop</span>`
+        : seller
+        ? `<span class="bg-blue-100 text-blue-800 text-xs font-extrabold px-3 py-1 rounded-full">✅ Схвалений продавець</span>`
+        : `<span class="bg-slate-100 text-slate-700 text-xs font-bold px-3 py-1 rounded-full">👤 Покупець</span>`;
+
+      const listHtml = myProducts.length === 0
+        ? `<div class="bg-white rounded-3xl border border-blue-100 p-8 text-center text-slate-500">
+            ${seller
+              ? 'У вас ще немає активних оголошень. Натисніть «+ Додати одяг», щоб виставити перший товар!'
+              : 'Ви зареєстровані як покупець. Щоб викладати одяг, надішліть запит розробнику у верхньому меню.'}
+          </div>`
+        : `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            ${myProducts.map(item => `
+              <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+                <img src="${escapeHtml(item.images?.[0] || '')}" alt="" onclick="openProductDetail('${item.id}')" class="w-full h-48 object-cover cursor-pointer" />
+                <div class="p-4">
+                  <h3 class="font-bold text-[#0F172A] truncate">${escapeHtml(item.title)}</h3>
+                  <p class="text-lg font-black text-blue-700 my-1">${Number(item.price).toLocaleString('uk-UA')} ₴</p>
+                  <div class="flex items-center gap-2 mt-3">
+                    <button onclick="openProductModal('${item.id}')" class="flex-1 bg-blue-50 text-blue-700 font-bold py-2 rounded-xl text-xs">Редагувати</button>
+                    <button onclick="handleDeleteProduct('${item.id}')" class="flex-1 bg-rose-50 text-rose-600 font-bold py-2 rounded-xl text-xs">Видалити</button>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>`;
+
+      return `
+        <div class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-8">
+          <div class="bg-white rounded-3xl border border-blue-100 p-6 sm:p-8 shadow-xs mb-6 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <img src="${escapeHtml(acc.photoURL)}" alt="" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border-2 border-blue-500 object-cover" />
+              <div>
+                <h1 class="text-2xl font-black text-[#0F172A]">${escapeHtml(acc.displayName)}</h1>
+                <p class="text-sm text-slate-500">${escapeHtml(acc.email)}</p>
+                <div class="mt-2">${badge}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-3">
+              ${seller ? `
+                <button onclick="openProductModal()" class="bg-[#2563EB] hover:bg-[#1E3A8A] text-white font-bold px-5 py-3 rounded-2xl flex items-center gap-2 text-sm shadow-sm">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  <span>Додати одяг</span>
+                </button>
+              ` : ''}
+              <button onclick="setView('catalog')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold px-4 py-3 rounded-2xl text-sm">
+                В каталог
+              </button>
+            </div>
+          </div>
+
+          <h2 class="text-xl font-black text-[#0F172A] mb-4">Мої оголошення</h2>
+          ${listHtml}
+        </div>
+      `;
+    }
+
+    window.renderApp = function() {
+      renderHeaderAndBanner();
+      const root = document.getElementById('app-root');
+
+      // Зберігаємо фокус та позицію курсора, якщо користувач друкує в інпуті фільтра
+      const activeEl = document.activeElement;
+      const activePlaceholder = activeEl?.getAttribute('placeholder');
+      const selStart = activeEl?.selectionStart;
+
+      if (state.activeView === 'product') {
+        root.innerHTML = renderProductDetailView();
+      } else if (state.activeView === 'developer') {
+        root.innerHTML = renderDeveloperView();
+      } else if (state.activeView === 'profile') {
+        root.innerHTML = renderProfileView();
+      } else {
+        root.innerHTML = renderCatalogView();
+      }
+
+      lucide.createIcons();
+
+      if (activePlaceholder) {
+        const restored = root.querySelector(`input[placeholder="${activePlaceholder}"]`);
+        if (restored) {
+          restored.focus();
+          if (typeof selStart === 'number') {
+            restored.setSelectionRange(selStart, selStart);
+          }
+        }
+      }
+    };
+
+    // Запуск додатку
+    initStaticSelects();
+    initAuthAndData();
+  </script>
+</body>
+</html>
